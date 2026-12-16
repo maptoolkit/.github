@@ -12,7 +12,7 @@ on:
         type: string
         required: true
       image:
-        description: 'Image without tag, e.g. ghcr.io/maptoolkit/weather'
+        description: 'Image without tag, e.g. ghcr.io/maptoolkit/weather. Several images: space-separated.'
         type: string
         required: true
       tag:
@@ -47,16 +47,18 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           submodules: false
 
-      # Fails if no manifest references the image (grep exits 1).
+      # Fails if no manifest references one of the images (grep exits 1).
       - name: Set image tag
         env:
           SERVICE: ${{ inputs.service }}
-          IMAGE: ${{ inputs.image }}
+          IMAGES: ${{ inputs.image }}
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          grep -rlE "image: ${IMAGE}:" "mtkserver/${SERVICE}" \
-            | xargs sed -i -E "s|(image: ${IMAGE}):[^[:space:]]+|\1:${TAG}|"
+          for image in ${IMAGES}; do
+            grep -rlE "image: ${image}:" "mtkserver/${SERVICE}" \
+              | xargs sed -i -E "s|(image: ${image}):[^[:space:]]+|\1:${TAG}|"
+          done
           git diff --stat
 
       - name: Commit and push
